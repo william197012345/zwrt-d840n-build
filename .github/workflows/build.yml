@@ -151,8 +151,12 @@ jobs:
           echo "tag=$(echo "${{ inputs.device }}" | tr '_' '-')-${DATE}-${SHA}-r${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
 
       # 必须在 clone 之后恢复：缓存目录就在 zwrt/ 里面
+      # 用 restore + 单独的 save 两步（而不是 actions/cache 的合一版）：
+      #   合一版只在 job 成功时才保存缓存，编译一失败缓存全丢、下次又从头来。
+      #   拆开后下面「保存 ccache 与 dl 下载缓存」用 if: always()，失败也能攒下进度。
       - name: 恢复 ccache 与 dl 下载缓存
-        uses: actions/cache@v4
+        id: cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             zwrt/.ccache
@@ -244,6 +248,17 @@ jobs:
           CCACHE_DIR="$PWD/.ccache" ccache -z || true
           make -j"$(nproc)" || make -j1 V=s
           CCACHE_DIR="$PWD/.ccache" ccache -s || true
+
+      # 失败也保存：已下载的源码包（dl）和编译缓存（.ccache）下次直接复用
+      - name: 保存 ccache 与 dl 下载缓存（失败也保存）
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            zwrt/.ccache
+            zwrt/dl
+          key: zwrt-${{ inputs.device }}-${{ hashFiles('configs/**', 'scripts/**') }}-${{ github.run_id }}
 
       - name: 收集产物并核对 manifest
         run: |
