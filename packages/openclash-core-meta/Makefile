@@ -15,7 +15,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=openclash-core-meta
-PKG_VERSION:=alpha-gbc76c13
+PKG_VERSION:=2026.10.12
 PKG_RELEASE:=1
 
 PKG_SOURCE:=clash-linux-arm64.tar.gz
