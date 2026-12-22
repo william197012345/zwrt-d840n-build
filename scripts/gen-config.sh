@@ -5,9 +5,9 @@
 #   bash scripts/gen-config.sh build/seed.config
 #
 # 输入全部走环境变量（工作流里的 INPUT_*）：
-#   INPUT_DEVICE / INPUT_PASSWALL / INPUT_PASSWALL_NAIVEPROXY / INPUT_OPENCLASH
-#   INPUT_ISTORE / INPUT_ADGUARDHOME / INPUT_ZEROTIER / INPUT_UPNP_WOL_DDNS
-#   INPUT_DISKMAN / INPUT_DIAG_TOOLS / INPUT_INITRAMFS / INPUT_EXTRA_PACKAGES
+#   INPUT_DEVICE / INPUT_PASSWALL / INPUT_OPENCLASH / INPUT_ISTORE / INPUT_ADGUARDHOME
+#   INPUT_ZEROTIER / INPUT_UPNP_WOL_DDNS / INPUT_DISKMAN / INPUT_DIAG_TOOLS
+#   INPUT_INITRAMFS / INPUT_EXTRA_PACKAGES
 #
 # 输出：
 #   <out>                        .config 种子（交给 cp -> zwrt/.config）
@@ -98,10 +98,6 @@ case "$PASSWALL" in
     exit 1 ;;
 esac
 
-if is_true "${INPUT_PASSWALL_NAIVEPROXY:-false}"; then
-  frag passwall-naiveproxy.config
-fi
-
 # ---------- 3. 其他插件 ----------
 if is_true "$OPENCLASH";      then frag openclash.config;      fi
 if is_true "$ISTORE";         then frag istore.config;         fi
@@ -148,7 +144,7 @@ grep -E '^CONFIG_PACKAGE_[A-Za-z0-9_.+-]+=y$' "$OUT" \
 
 echo "===== 种子生成完成 ====="
 echo "  机型      : ${DEVICE}"
-echo "  PassWall  : ${PASSWALL}（NaiveProxy=${INPUT_PASSWALL_NAIVEPROXY:-false}）"
+echo "  PassWall  : ${PASSWALL}"
 echo "  OpenClash : ${OPENCLASH}"
 echo "  iStore    : ${ISTORE}"
 echo "  其他      : adguardhome=${ADGUARDHOME} zerotier=${ZEROTIER} upnp/wol/ddns=${UPNP_WOL_DDNS} diskman=${DISKMAN} diag=${DIAG_TOOLS}"
