@@ -13,7 +13,7 @@
 ├── configs/
 │   ├── base.config                    # 所有编译都带的基础项（平台、squashfs、ccache、中文界面）
 │   └── plugins/
-│       ├── passwall-core.config       # PassWall 标准档：Xray / Sing-Box / Haproxy / SmartDNS
+│       ├── passwall-core.config       # PassWall 标准档：Xray / Sing-Box / SmartDNS
 │       ├── passwall-full.config       # PassWall 全档增量：Hysteria2 / ShadowTLS / Brook
 │       ├── openclash.config           # OpenClash（含 ruby 依赖）
 │       ├── istore.config              # iStore 软件中心
@@ -75,7 +75,7 @@
 | 输入 | 默认 | 说明 |
 |---|---|---|
 | `device` | `skyworth_sk-d840n` | 机型。下拉里已包含 **`skyworth_sk-d847n`**，还有 D841N / F7005MV3 / HX5-9saLite / SG350H / G7615V2，同 target 都能编 |
-| `passwall` | `standard` | `none` / `standard`（Xray+Sing-Box+Haproxy+SmartDNS）/ `full`（再加 Hysteria2、ShadowTLS、Brook） |
+| `passwall` | `standard` | `none` / `standard`（Xray+Sing-Box+SmartDNS）/ `full`（再加 Hysteria2、ShadowTLS、Brook） |
 | `openclash` | `true` | 集成 OpenClash（ruby 依赖，+15MB 左右） |
 | `istore` | `false` | iStore 软件中心（自动注入 linkease/istore 源） |
 | `adguardhome` | `false` | AdGuard Home，要和 dnsmasq 让出 53 端口 |
