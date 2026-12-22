@@ -30,7 +30,7 @@ on:
           - star_sg350h
           - zte_g7615v2
       passwall:
-        description: "PassWall 档位（standard = Xray/Sing-box/Haproxy/SmartDNS）"
+        description: "PassWall 档位（standard = Xray/Sing-box/SmartDNS）"
         type: choice
         required: true
         default: standard
