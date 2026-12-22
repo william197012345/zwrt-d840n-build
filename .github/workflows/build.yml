@@ -30,7 +30,7 @@ on:
           - star_sg350h
           - zte_g7615v2
       passwall:
-        description: "PassWall 档位（standard = Xray/Sing-box/SmartDNS）"
+        description: "PassWall 档位（standard = Xray/Sing-box/SmartDNS，不含 haproxy）"
         type: choice
         required: true
         default: standard
@@ -157,9 +157,9 @@ jobs:
           path: |
             zwrt/.ccache
             zwrt/dl
-          key: zwrt-${{ inputs.device }}-${{ hashFiles('configs/**', 'scripts/**') }}-${{ github.run_id }}
+          key: zwrt-${{ inputs.device }}-${{ hashFiles('configs/**', 'scripts/**', 'packages/**') }}-${{ github.run_id }}
           restore-keys: |
-            zwrt-${{ inputs.device }}-${{ hashFiles('configs/**', 'scripts/**') }}-
+            zwrt-${{ inputs.device }}-${{ hashFiles('configs/**', 'scripts/**', 'packages/**') }}-
             zwrt-${{ inputs.device }}-
             zwrt-
 
@@ -169,6 +169,16 @@ jobs:
           # 继续用会报 "internal package missing"；模块重新下只花几分钟，换来确定性
           rm -rf "$ZWRT_DIR/dl/go-mod-cache"
           echo "dl 缓存条目：$(ls "$ZWRT_DIR/dl" 2>/dev/null | wc -l)"
+
+      - name: 注入 Clash Meta 核心包（仅勾选 OpenClash 时）
+        if: inputs.openclash
+        run: |
+          # OpenClash 的 luci-app-openclash 只带界面，不带 mihomo(Clash.Meta) 核心；
+          # 这里把官方预编译的 aarch64 核心做成独立小包注入源码树，
+          # 编译后直接装到 /etc/openclash/core/clash_meta，开机即用、不依赖路由器联网下载。
+          mkdir -p "$ZWRT_DIR/package/openclash-core-meta"
+          cp packages/openclash-core-meta/Makefile "$ZWRT_DIR/package/openclash-core-meta/Makefile"
+          ls -la "$ZWRT_DIR/package/openclash-core-meta/"
 
       - name: 注入 iStore 源（仅勾选时）
         if: inputs.istore
@@ -253,7 +263,7 @@ jobs:
           path: |
             zwrt/.ccache
             zwrt/dl
-          key: zwrt-${{ inputs.device }}-${{ hashFiles('configs/**', 'scripts/**') }}-${{ github.run_id }}
+          key: zwrt-${{ inputs.device }}-${{ hashFiles('configs/**', 'scripts/**', 'packages/**') }}-${{ github.run_id }}
 
       - name: 收集产物并核对 manifest
         run: |
@@ -273,7 +283,7 @@ jobs:
               echo "OK      ${p}"
             else
               case "$p" in
-                luci-app-passwall|luci-app-openclash|luci-app-store|luci-app-adguardhome|adguardhome|zerotier)
+                luci-app-passwall|luci-app-openclash|openclash-core-meta|luci-app-store|luci-app-adguardhome|adguardhome|zerotier)
                   echo "::error::${p} 不在固件 manifest 里"; fail=1 ;;
                 *)
                   echo "::warning::${p} 不在 manifest 里（可能被依赖合并或改名，不影响启动）" ;;
