@@ -1,11 +1,7 @@
 # ZWRT 云编译仓库（创维 SK-D840N / SK-D847N，ZX279133）
 
 在 GitHub Actions 里按需编译 **fxfall/ZWRT（ImmortalWrt 25.12 + Linux 7.3，target `zte` / 子目标 `zx279133`）** 固件，
-机型选 `skyworth_sk-d840n` 或 `skyworth_sk-d847n`，插件在跑之前自己勾。
-
-先说清一件事：`D:\doubao\d840n\README_zh.md` 那份是 **ZX279133-Bootloader**（boot0/SPL/TF-A/U-Boot，出的是 2 MiB `bootloader.bin`），
-跟插件没有关系。PassWall / OpenClash 是 **固件层** 的东西，所以这套工作流编译的是 ZWRT 固件（`kernel1` + UBI rootfs），
-和 bootloader 是两条独立的线：bootloader 已经就位就不用再动它，只往 `kernel1` 和 `ubi` 分区刷固件。
+机型选 `skyworth_sk-d840n` 或 `skyworth_sk-d847n`, 7005mv3，hx5-9salite, 插件在跑之前自己勾。
 
 ---
 
