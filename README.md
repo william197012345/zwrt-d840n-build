@@ -1,7 +1,7 @@
 # ZWRT 云编译仓库（创维 SK-D840N / SK-D847N，ZX279133）
 
 在 GitHub Actions 里按需编译 **fxfall/ZWRT（ImmortalWrt 25.12 + Linux 7.3，target `zte` / 子目标 `zx279133`）** 固件，
-机型选 `skyworth_sk-d840n` 或 `skyworth_sk-d847n`, 7005mv3，hx5-9salite, 插件在跑之前自己勾。
+机型选 `skyworth_sk-d840n` 或 `skyworth_sk-d847n`, 7005mv3，hx5-9salite,sg350h. 插件在跑之前自己勾。
 
 ---
 
