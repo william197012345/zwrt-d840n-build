@@ -1,7 +1,15 @@
-# ZWRT 云编译仓库（SK-D840N / SK-D847N，7005mv3,HX5-9Salite,SG350H, ZX279133核心系列）
+# ZWRT 云编译仓库（创维 SK-D840N / SK-D847N，ZX279133）
 
 在 GitHub Actions 里按需编译 **fxfall/ZWRT（ImmortalWrt 25.12 + Linux 7.3，target `zte` / 子目标 `zx279133`）** 固件，
-机型选 `skyworth_sk-d840n` 或 `skyworth_sk-d847n`, 7005mv3，hx5-9salite,sg350h. 插件在跑之前自己勾。
+机型选 `skyworth_sk-d840n` 或 `skyworth_sk-d847n`，插件在跑之前自己勾。
+
+先说清一件事：`D:\doubao\d840n\README_zh.md` 那份是 **ZX279133-Bootloader**（boot0/SPL/TF-A/U-Boot，出的是 2 MiB `bootloader.bin`），
+跟插件没有关系。PassWall / OpenClash 是 **固件层** 的东西，所以这套工作流编译的是 ZWRT 固件（`kernel1` + UBI rootfs），
+和 bootloader 是两条独立的线：bootloader 已经就位就不用再动它，只往 `kernel1` 和 `ubi` 分区刷固件。
+
+> **固件默认网络与账号**：首启默认 `LAN1 = WAN`（DHCP 客户端）、`LAN2 / LAN3 / LAN4 = LAN`（桥接在 `br-lan`），
+> LAN 地址 `192.168.2.1/24`，LuCI / SSH 用户名 `root`，密码 `root`。
+> 由 `files/etc/uci-defaults/99-zz-zx279133-defaults` 在首次启动时写入，后续可自行在 LuCI 修改。
 
 ---
 
@@ -13,7 +21,7 @@
 ├── configs/
 │   ├── base.config                    # 所有编译都带的基础项（平台、squashfs、ccache、中文界面）
 │   └── plugins/
-│       ├── passwall-core.config       # PassWall 标准档：Xray / Sing-Box / SmartDNS
+│       ├── passwall-core.config       # PassWall 标准档：Xray / Sing-Box / SmartDNS（不含 haproxy）
 │       ├── passwall-full.config       # PassWall 全档增量：Hysteria2 / ShadowTLS / Brook
 │       ├── openclash.config           # OpenClash（含 ruby 依赖）
 │       ├── istore.config              # iStore 软件中心
@@ -22,10 +30,18 @@
 │       ├── upnp-wol-ddns.config       # UPnP / 网络唤醒 / DDNS(Cloudflare)
 │       ├── diskman.config             # DiskMan 磁盘管理
 │       └── diag-tools.config          # ttyd 网页终端 + iperf3 / tcpdump / htop
+├── packages/
+│   └── openclash-core-meta/
+│       └── Makefile                   # 预编译 Clash.Meta(mihomo) aarch64 核心小包定义
 └── scripts/
     ├── gen-config.sh                  # 机型 + 勾选 → .config 种子 + 期望包清单
     └── verify-config.sh              # defconfig 后逐项断言，被裁掉就停
 ```
+
+> OpenClash 默认只装界面、不包含 mihomo/Clash.Meta 核心（原版首次启动要从 GitHub 在线下载，网络差会失败）。
+> 勾选 OpenClash 时工作流会把 `packages/openclash-core-meta/Makefile` 注入源码树，编译期从 OpenClash 官方
+> `core` 分支下载 `clash-linux-arm64.tar.gz`（约 13MB，静态二进制）并装到 `/etc/openclash/core/clash_meta`，
+> 随固件一起刷入，开机即用、无需路由器联网下核心。
 
 两个设计取舍，都是踩过坑之后的：
 
@@ -75,8 +91,8 @@
 | 输入 | 默认 | 说明 |
 |---|---|---|
 | `device` | `skyworth_sk-d840n` | 机型。下拉里已包含 **`skyworth_sk-d847n`**，还有 D841N / F7005MV3 / HX5-9saLite / SG350H / G7615V2，同 target 都能编 |
-| `passwall` | `standard` | `none` / `standard`（Xray+Sing-Box+SmartDNS）/ `full`（再加 Hysteria2、ShadowTLS、Brook） |
-| `openclash` | `true` | 集成 OpenClash（ruby 依赖，+15MB 左右） |
+| `passwall` | `standard` | `none` / `standard`（Xray+Sing-Box+SmartDNS）/ `full`（再加 Hysteria2、ShadowTLS、Brook）；负载均衡用的 haproxy 默认关闭 |
+| `openclash` | `true` | 集成 OpenClash（ruby 依赖，+15MB 左右；内置 Clash.Meta 核心约 13MB，不用联网下核心） |
 | `istore` | `false` | iStore 软件中心（自动注入 linkease/istore 源） |
 | `adguardhome` | `false` | AdGuard Home，要和 dnsmasq 让出 53 端口 |
 | `zerotier` | `false` | ZeroTier 异地组网 |
@@ -142,6 +158,10 @@ bootm 0x88000000#conf@133              # 不带 #conf@133 会报 Wrong Image For
   `frag xxx.config` 同款的开关，再在 `build.yml` 加一个 `type: boolean` 输入。
 - **加新机型**：`device` 下拉里加一行 slug（就是上游 `target/linux/zte/image/boards/**/<slug>.mk` 的文件名），
   或者在 `scripts/gen-config.sh` 的 `KNOWN_DEVICES` 里补上，避免走「未知机型」分支。
+- **更新 Clash.Meta 核心**：上游核心更新后，在 GitHub `vernesong/OpenClash` 的 `core` 分支
+  `master/meta/checksums.txt` 里找到 `clash-linux-arm64.tar.gz` 的新 hash，同时改
+  `packages/openclash-core-meta/Makefile` 的 `PKG_VERSION` 和 `PKG_HASH`；
+  也可以在路由器 OpenClash 界面里手动更新核心（会覆盖 `/etc/openclash/core/clash_meta`）。
 - **每周自动跟上游**：`build.yml` 里取消 `schedule` 两行注释。注意上游天天改，自动跑失败会发邮件。
 
 ## 七、本地复现同一份固件
