@@ -187,9 +187,9 @@ jobs:
           path: |
             zwrt/.ccache
             zwrt/dl
-          key: zwrt-${{ inputs.device }}-${{ hashFiles('configs/**', 'scripts/**', 'packages/**') }}-${{ github.run_id }}
+          key: zwrt-${{ inputs.device }}-${{ hashFiles('configs/**', 'scripts/**', 'packages/**', 'files/**') }}-${{ github.run_id }}
           restore-keys: |
-            zwrt-${{ inputs.device }}-${{ hashFiles('configs/**', 'scripts/**', 'packages/**') }}-
+            zwrt-${{ inputs.device }}-${{ hashFiles('configs/**', 'scripts/**', 'packages/**', 'files/**') }}-
             zwrt-${{ inputs.device }}-
             zwrt-
 
@@ -199,6 +199,15 @@ jobs:
           # 继续用会报 "internal package missing"；模块重新下只花几分钟，换来确定性
           rm -rf "$ZWRT_DIR/dl/go-mod-cache"
           echo "dl 缓存条目：$(ls "$ZWRT_DIR/dl" 2>/dev/null | wc -l)"
+
+      - name: 注入默认网络与账号配置
+        run: |
+          # 默认：LAN1=WAN(DHCP)，LAN2-4=LAN，LAN IP 192.168.2.1/24，root 密码 root
+          mkdir -p "$ZWRT_DIR/files"
+          cp -a files/. "$ZWRT_DIR/files/"
+          find "$ZWRT_DIR/files/etc/uci-defaults" -type f -exec chmod +x {} \;
+          echo "已注入默认 overlay 文件："
+          find "$ZWRT_DIR/files" -type f -print
 
       - name: 注入 Clash Meta 核心包（仅勾选 OpenClash 时）
         if: inputs.openclash
@@ -293,7 +302,7 @@ jobs:
           path: |
             zwrt/.ccache
             zwrt/dl
-          key: zwrt-${{ inputs.device }}-${{ hashFiles('configs/**', 'scripts/**', 'packages/**') }}-${{ github.run_id }}
+          key: zwrt-${{ inputs.device }}-${{ hashFiles('configs/**', 'scripts/**', 'packages/**', 'files/**') }}-${{ github.run_id }}
 
       - name: 收集产物并核对 manifest
         run: |
@@ -320,6 +329,13 @@ jobs:
               esac
             fi
           done < build/expected-packages.txt
+
+          # 默认网络/密码 overlay 是否已成功注入源码树
+          if [ -f zwrt/files/etc/uci-defaults/99-zz-zx279133-defaults ]; then
+            echo "OK      默认网络/账号 overlay 已注入"
+          else
+            echo "::error::默认网络/账号 overlay 未注入"; fail=1
+          fi
           exit ${fail}
 
       - name: 写 Release 说明
@@ -341,6 +357,8 @@ jobs:
             echo "| 诊断工具 | ${{ inputs.diag_tools }} |"
             echo "| initramfs | ${{ inputs.initramfs }} |"
             echo "| 额外包 | \`${{ inputs.extra_packages }}\` |"
+            echo "| 默认有线口 | LAN1=WAN，LAN2-4=LAN（192.168.2.1） |"
+            echo "| 默认账号 | root / root |"
             echo ""
             echo "产物：\`*-squashfs-sysupgrade.bin\`（正式固件）、\`*-initramfs.itb\`（内存版/救砖）、\`sha256sums\`、\`*.manifest\`"
             echo ""
