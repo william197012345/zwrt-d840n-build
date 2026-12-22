@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       device:
-        description: "目标机型（默认你手上的创维 SK-D840N）"
+        description: "目标机型（默认 SK-D840N；编 SK-D847N 选 skyworth_sk-d847n）"
         type: choice
         required: true
         default: skyworth_sk-d840n
@@ -38,14 +38,10 @@ on:
           - none
           - standard
           - full
-      passwall_naiveproxy:
-        description: "PassWall 额外加 NaiveProxy（会多编译 20~40 分钟）"
-        type: boolean
-        default: false
       openclash:
         description: "集成 OpenClash（内置 ruby，固件 +15MB 左右，内存吃紧）"
         type: boolean
-        default: false
+        default: true
       istore:
         description: "集成 iStore 软件中心（会额外拉 linkease/istore 源）"
         type: boolean
@@ -65,7 +61,7 @@ on:
       diskman:
         description: "集成 DiskMan 磁盘管理（USB 存储、格式化、SMART）"
         type: boolean
-        default: false
+        default: true
       diag_tools:
         description: "集成 ttyd 网页终端 + iperf3 / tcpdump / htop / nano"
         type: boolean
@@ -211,7 +207,6 @@ jobs:
         env:
           INPUT_DEVICE: ${{ inputs.device }}
           INPUT_PASSWALL: ${{ inputs.passwall }}
-          INPUT_PASSWALL_NAIVEPROXY: ${{ inputs.passwall_naiveproxy }}
           INPUT_OPENCLASH: ${{ inputs.openclash }}
           INPUT_ISTORE: ${{ inputs.istore }}
           INPUT_ADGUARDHOME: ${{ inputs.adguardhome }}
@@ -296,7 +291,7 @@ jobs:
             echo "|---|---|"
             echo "| 源码 | \`fxfall/ZWRT@${{ inputs.source_ref }}\` \`${{ steps.src.outputs.sha }}\` |"
             echo "| 机型 | \`${{ inputs.device }}\` (zte/zx279133) |"
-            echo "| PassWall | ${{ inputs.passwall }} ${{ inputs.passwall_naiveproxy && '(含 NaiveProxy)' || '' }} |"
+            echo "| PassWall | ${{ inputs.passwall }} |"
             echo "| OpenClash | ${{ inputs.openclash }} |"
             echo "| iStore | ${{ inputs.istore }} |"
             echo "| AdGuardHome | ${{ inputs.adguardhome }} |"
