@@ -1,7 +1,7 @@
-# ZWRT 云编译仓库（创维 SK-D840N / ZX279133）
+# ZWRT 云编译仓库（创维 SK-D840N / SK-D847N，ZX279133）
 
 在 GitHub Actions 里按需编译 **fxfall/ZWRT（ImmortalWrt 25.12 + Linux 7.3，target `zte` / 子目标 `zx279133`）** 固件，
-机型选 `skyworth_sk-d840n`，插件在跑之前自己勾。
+机型选 `skyworth_sk-d840n` 或 `skyworth_sk-d847n`，插件在跑之前自己勾。
 
 先说清一件事：`D:\doubao\d840n\README_zh.md` 那份是 **ZX279133-Bootloader**（boot0/SPL/TF-A/U-Boot，出的是 2 MiB `bootloader.bin`），
 跟插件没有关系。PassWall / OpenClash 是 **固件层** 的东西，所以这套工作流编译的是 ZWRT 固件（`kernel1` + UBI rootfs），
@@ -19,7 +19,6 @@
 │   └── plugins/
 │       ├── passwall-core.config       # PassWall 标准档：Xray / Sing-Box / Haproxy / SmartDNS
 │       ├── passwall-full.config       # PassWall 全档增量：Hysteria2 / ShadowTLS / Brook
-│       ├── passwall-naiveproxy.config # NaiveProxy 单独开关
 │       ├── openclash.config           # OpenClash（含 ruby 依赖）
 │       ├── istore.config              # iStore 软件中心
 │       ├── adguardhome.config         # AdGuard Home
@@ -65,24 +64,35 @@
 
 首次 60~100 分钟（全量工具链 + ccache 冷启动），之后命中缓存 15~30 分钟。
 
+### 编 SK-D847N（插件与 SK-D840N 完全同款）
+
+1. Actions → **Build ZWRT Firmware** → **Run workflow**。
+2. `device` 下拉选 **`skyworth_sk-d847n`**，其余**什么都不用改**——默认值就是上次 SK-D840N 成功那套：
+   `passwall=standard`、`openclash=✓`、`diskman=✓`、`upnp_wol_ddns=✓`、`diag_tools=✓`、`initramfs=✓`、`publish_release=✓`。
+3. 点 **Run workflow**。D847N 若没命中缓存会从零编译约 80~95 分钟；缓存恢复键带通用前缀 `zwrt-`，
+   能复用 D840N 的 dl 下载缓存和 ccache，通常更快。
+4. 产物文件名是 `zwrt-zte-zx279133-skyworth_sk-d847n-*`，Release tag 为 `skyworth-sk-d847n-<日期>-<sha>-r<次数>`。
+
+> 说明：SK-D847N 板级定义（`skyworth_sk-d847n.mk`）会自动附带 Wi-Fi 6 相关包（`kmod-mt7915e`、
+> `kmod-mt7916-firmware`、`wpad-openssl`、`zte-wlan-caldata` 等），其余插件和刷机方式与 D840N 一致。
+
 | 输入 | 默认 | 说明 |
 |---|---|---|
-| `device` | `skyworth_sk-d840n` | 机型。下拉里还放了 D847N / D841N / F7005MV3 / HX5-9saLite / SG350H / G7615V2，同 target 都能编 |
+| `device` | `skyworth_sk-d840n` | 机型。下拉里已包含 **`skyworth_sk-d847n`**，还有 D841N / F7005MV3 / HX5-9saLite / SG350H / G7615V2，同 target 都能编 |
 | `passwall` | `standard` | `none` / `standard`（Xray+Sing-Box+Haproxy+SmartDNS）/ `full`（再加 Hysteria2、ShadowTLS、Brook） |
-| `passwall_naiveproxy` | `false` | 额外加 NaiveProxy，多 20~40 分钟，CI 上偶发失败 |
-| `openclash` | `false` | 集成 OpenClash（ruby 依赖，+15MB 左右） |
+| `openclash` | `true` | 集成 OpenClash（ruby 依赖，+15MB 左右） |
 | `istore` | `false` | iStore 软件中心（自动注入 linkease/istore 源） |
 | `adguardhome` | `false` | AdGuard Home，要和 dnsmasq 让出 53 端口 |
 | `zerotier` | `false` | ZeroTier 异地组网 |
 | `upnp_wol_ddns` | `true` | UPnP 映射 + 网络唤醒 + DDNS(Cloudflare) |
-| `diskman` | `false` | DiskMan（USB 硬盘分区 / 格式化 / SMART） |
+| `diskman` | `true` | DiskMan（USB 硬盘分区 / 格式化 / SMART） |
 | `diag_tools` | `true` | ttyd 网页终端 + iperf3 / tcpdump / htop / nano |
 | `initramfs` | `true` | 同时出 `initramfs.itb`（首刷 TFTP 引导、救砖都靠它） |
 | `extra_packages` | 空 | 自由追加，空格分隔，如 `luci-app-mosdns kmod-usb-net-rndis`；前缀 `!` 表示强制排除 |
 | `source_ref` | `next` | 想钉死版本就填 commit 短哈希 |
 | `publish_release` | `true` | 关掉就只在 Actions 里留 artifact |
 
-**体积 / 内存的实话**：D840N 是 512MB 内存、196MB UBI 根分区，容量不是问题，内存才是。
+**体积 / 内存的实话**：D840N / D847N 都是 512MB 内存、196MB UBI 根分区，容量不是问题，内存才是。
 PassWall 全套约吃 80~150MB，OpenClash(mihomo) 约 150~250MB —— 两个都编进去没问题，但**实际只启用一个**，
 同时开会互抢 nftables 和 53 端口，还会把内存吃满。日常建议：`passwall=standard` + `openclash=false`。
 
@@ -94,13 +104,14 @@ Release（或 Actions artifact）里会有：
 
 | 文件 | 用途 |
 |---|---|
-| `zwrt-zte-zx279133-skyworth_sk-d840n-squashfs-sysupgrade.bin` | 正式固件，`sysupgrade` 用 |
-| `zwrt-zte-zx279133-skyworth_sk-d840n-initramfs.itb` | 内存版，TFTP 引导验证 / 救砖 |
+| `zwrt-zte-zx279133-skyworth_sk-d840n-squashfs-sysupgrade.bin` | D840N 正式固件，`sysupgrade` 用 |
+| `zwrt-zte-zx279133-skyworth_sk-d847n-squashfs-sysupgrade.bin` | D847N 正式固件，`sysupgrade` 用 |
+| `zwrt-zte-zx279133-skyworth_sk-d840n-initramfs.itb`（D847N 同名替换） | 内存版，TFTP 引导验证 / 救砖 |
 | `sha256sums` | 校验，刷之前先对一遍 |
 | `*.manifest` | 固件里到底装了哪些包（核对插件是否真的进去了） |
 | `config.buildinfo` / `profiles.json` | 本次完整配置，便于复现 |
 
-D840N 首刷（原厂 `zxboot` 还在、串口可用）：
+D840N / D847N 首刷（原厂 `zxboot` 还在、串口可用）：
 
 ```text
 # U-Boot 里
@@ -122,10 +133,9 @@ bootm 0x88000000#conf@133              # 不带 #conf@133 会报 Wrong Image For
 | `verify-config.sh` 报某包被裁掉 | 包名不在当前 feeds，或依赖在当前 target 不提供（无 Wi-Fi 机型选 Wi-Fi 相关包必挂）。用 `./scripts/feeds list -n \| grep 名字` 对上真名 |
 | `make download` 失败 | 上游源偶尔 403/超时，工作流已经带 3 次重试；持续失败就重跑一次，`dl/` 有缓存会跳过已下的 |
 | shadowsocks-rust 编译卡死 | 上游 Rust 工件站 404。脚本已默认关闭它，SS 协议走 Xray / Sing-Box 一样能用 |
-| NaiveProxy 编译失败 | gn/ninja 链在 CI 上偶发挂，日常用 Hysteria2 替代 |
 | iStore 编出来没有 | 走 `package/feeds` 符号链接会被 defconfig 裁掉，工作流已改成拷进 `package/istore-local/`；另外 `xz-utils` 必须显式选上 |
 | Release 403 / 不发布 | Settings → Actions → General → Workflow permissions 改成 Read and write |
-| 编译 6 小时超时 | 同时勾了 OpenClash + NaiveProxy + 全档 PassWall。分开编，或先跑一次攒 ccache |
+| 编译 6 小时超时 | 同时勾了 OpenClash + 全档 PassWall。分开编，或先跑一次攒 ccache |
 
 ---
 
