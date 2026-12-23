@@ -2,6 +2,11 @@
 
 在 GitHub Actions 里按需编译 **fxfall/ZWRT（ImmortalWrt 25.12 + Linux 7.3，target `zte` / 子目标 `zx279133`）** 固件，
 机型选 `skyworth_sk-d840n` 或 `skyworth_sk-d847n`，插件在跑之前自己勾。
+
+先说清一件事：`D:\doubao\d840n\README_zh.md` 那份是 **ZX279133-Bootloader**（boot0/SPL/TF-A/U-Boot，出的是 2 MiB `bootloader.bin`），
+跟插件没有关系。PassWall / OpenClash 是 **固件层** 的东西，所以这套工作流编译的是 ZWRT 固件（`kernel1` + UBI rootfs），
+和 bootloader 是两条独立的线：bootloader 已经就位就不用再动它，只往 `kernel1` 和 `ubi` 分区刷固件。
+
 > **固件默认网络与账号**：首启默认 `LAN1 = WAN`（DHCP 客户端）、`LAN2 / LAN3 / LAN4 = LAN`（桥接在 `br-lan`），
 > LAN 地址 `192.168.2.1/24`，LuCI / SSH 用户名 `root`，密码 `root`。
 > 由 `files/etc/uci-defaults/99-zz-zx279133-defaults` 在首次启动时写入，后续可自行在 LuCI 修改。
@@ -16,7 +21,7 @@
 ├── configs/
 │   ├── base.config                    # 所有编译都带的基础项（平台、squashfs、ccache、中文界面）
 │   └── plugins/
-│       ├── passwall-core.config       # PassWall 标准档：Xray / Sing-Box / SmartDNS（不含 haproxy）
+│       ├── passwall-core.config       # PassWall 标准档：仅 Sing-Box 内核 / SmartDNS（不含 Xray、haproxy）
 │       ├── passwall-full.config       # PassWall 全档增量：Hysteria2 / ShadowTLS / Brook
 │       ├── openclash.config           # OpenClash（含 ruby 依赖）
 │       ├── istore.config              # iStore 软件中心
@@ -86,7 +91,7 @@
 | 输入 | 默认 | 说明 |
 |---|---|---|
 | `device` | `skyworth_sk-d840n` | 机型。下拉里已包含 **`skyworth_sk-d847n`**，还有 D841N / F7005MV3 / HX5-9saLite / SG350H / G7615V2，同 target 都能编 |
-| `passwall` | `standard` | `none` / `standard`（Xray+Sing-Box+SmartDNS）/ `full`（再加 Hysteria2、ShadowTLS、Brook）；负载均衡用的 haproxy 默认关闭 |
+| `passwall` | `standard` | `none` / `standard`（仅 Sing-Box 内核 + SmartDNS，不打包 Xray）/ `full`（再加 Hysteria2、ShadowTLS、Brook）；负载均衡用的 haproxy 默认关闭 |
 | `openclash` | `true` | 集成 OpenClash（ruby 依赖，+15MB 左右；内置 Clash.Meta 核心约 13MB，不用联网下核心） |
 | `istore` | `false` | iStore 软件中心（自动注入 linkease/istore 源） |
 | `adguardhome` | `false` | AdGuard Home，要和 dnsmasq 让出 53 端口 |
@@ -139,7 +144,7 @@ bootm 0x88000000#conf@133              # 不带 #conf@133 会报 Wrong Image For
 |---|---|
 | `verify-config.sh` 报某包被裁掉 | 包名不在当前 feeds，或依赖在当前 target 不提供（无 Wi-Fi 机型选 Wi-Fi 相关包必挂）。用 `./scripts/feeds list -n \| grep 名字` 对上真名 |
 | `make download` 失败 | 上游源偶尔 403/超时，工作流已经带 3 次重试；持续失败就重跑一次，`dl/` 有缓存会跳过已下的 |
-| shadowsocks-rust 编译卡死 | 上游 Rust 工件站 404。脚本已默认关闭它，SS 协议走 Xray / Sing-Box 一样能用 |
+| shadowsocks-rust 编译卡死 | 上游 Rust 工件站 404。脚本已默认关闭它，SS 协议走 Sing-Box 内核一样能用 |
 | iStore 编出来没有 | 走 `package/feeds` 符号链接会被 defconfig 裁掉，工作流已改成拷进 `package/istore-local/`；另外 `xz-utils` 必须显式选上 |
 | Release 403 / 不发布 | Settings → Actions → General → Workflow permissions 改成 Read and write |
 | 编译 6 小时超时 | 同时勾了 OpenClash + 全档 PassWall。分开编，或先跑一次攒 ccache |
