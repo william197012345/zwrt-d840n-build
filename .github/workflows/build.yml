@@ -30,7 +30,7 @@ on:
           - star_sg350h
           - zte_g7615v2
       passwall:
-        description: "PassWall 档位（standard = Xray/Sing-box/SmartDNS，不含 haproxy）"
+        description: "PassWall 档位（standard = 仅 Sing-Box 内核 + SmartDNS，不含 Xray/haproxy）"
         type: choice
         required: true
         default: standard
@@ -329,6 +329,22 @@ jobs:
               esac
             fi
           done < build/expected-packages.txt
+
+          # PassWall 只保留 Sing-Box 内核，确认没有把 Xray 内核/插件带进固件
+          for p in sing-box; do
+            if grep -qE "^${p} " "$MF"; then
+              echo "OK      ${p}"
+            else
+              echo "::error::${p} 不在固件 manifest 里（PassWall 只保留 Sing-Box 内核）"; fail=1
+            fi
+          done
+          for p in xray-core xray-plugin; do
+            if grep -qE "^${p} " "$MF"; then
+              echo "::error::${p} 不应打包进固件（PassWall 只保留 Sing-Box 内核）"; fail=1
+            else
+              echo "OK      ${p} 未打包"
+            fi
+          done
 
           # 默认网络/密码 overlay 是否已成功注入源码树
           if [ -f zwrt/files/etc/uci-defaults/99-zz-zx279133-defaults ]; then
