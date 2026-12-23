@@ -3,10 +3,6 @@
 在 GitHub Actions 里按需编译 **fxfall/ZWRT（ImmortalWrt 25.12 + Linux 7.3，target `zte` / 子目标 `zx279133`）** 固件，
 机型选 `skyworth_sk-d840n` 或 `skyworth_sk-d847n`，插件在跑之前自己勾。
 
-先说清一件事：`D:\doubao\d840n\README_zh.md` 那份是 **ZX279133-Bootloader**（boot0/SPL/TF-A/U-Boot，出的是 2 MiB `bootloader.bin`），
-跟插件没有关系。PassWall / OpenClash 是 **固件层** 的东西，所以这套工作流编译的是 ZWRT 固件（`kernel1` + UBI rootfs），
-和 bootloader 是两条独立的线：bootloader 已经就位就不用再动它，只往 `kernel1` 和 `ubi` 分区刷固件。
-
 > **固件默认网络与账号**：首启默认 `LAN1 = WAN`（DHCP 客户端）、`LAN2 / LAN3 / LAN4 = LAN`（桥接在 `br-lan`），
 > LAN 地址 `192.168.2.1/24`，LuCI / SSH 用户名 `root`，密码 `root`。
 > 由 `files/etc/uci-defaults/99-zz-zx279133-defaults` 在首次启动时写入，后续可自行在 LuCI 修改。
